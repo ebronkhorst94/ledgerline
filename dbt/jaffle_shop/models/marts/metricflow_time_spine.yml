@@ -1,0 +1,9 @@
+models:
+  - name: metricflow_time_spine
+    description: Time spine model used by MetricFlow for temporal joins and aggregations.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        description: One row per calendar day from 2000-01-01 to 2029-12-31.
+        granularity: day

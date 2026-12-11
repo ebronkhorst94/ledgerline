@@ -1,0 +1,4 @@
+# Replaces the otel-lgtm image's sample dashboards (RED, JVM) with none.
+apiVersion: 1
+
+providers: []

@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+/* Desktop rail mode; the attribute is set on <html> before first paint. */
+@custom-variant collapsed (&:where([data-sidebar="collapsed"] *));
+
+/* Brand tokens from the ledgerline design reference. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-ink: #0b1f3a;
+  --color-ink-soft: #3d4757;
+  --color-muted: #5b6576;
+
+  --color-teal: #14b8a6;
+  --color-teal-deep: #0f766e;
+
+  --color-danger: #b42318;
+
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f7f8fa;
+  --color-surface-muted: #eef0f3;
+  --color-line: #e6e8ec;
+  --color-line-strong: #d5dae1;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --text-display: 2rem;
+  --text-display--line-height: 1.2;
+  --text-display--letter-spacing: -0.6px;
+  --text-display-sm: 1.625rem;
+  --text-display-sm--line-height: 1.25;
+  --text-display-sm--letter-spacing: -0.5px;
+  --text-brand: 1.125rem;
+  --text-brand--line-height: 1.5rem;
+  --text-brand--letter-spacing: -0.3px;
+  --text-lead: 0.9375rem;
+  --text-lead--line-height: 1.6;
+  --text-nav: 0.8125rem;
+  --text-nav--line-height: 1.25rem;
+
+  --spacing-sidebar: 248px;
+  --spacing-rail: 64px;
+
+  --container-content: 680px;
+  --container-subcopy: 520px;
+
+  --radius-item: 8px;
+  --radius-control: 10px;
+  --radius-card: 12px;
+  --radius-composer: 16px;
+
+  --shadow-composer: 0 1px 2px rgb(11 31 58 / 0.06);
+  --shadow-composer-focus: 0 0 0 3px rgb(20 184 166 / 0.2), 0 1px 2px rgb(11 31 58 / 0.06);
+  --shadow-drawer: 4px 0 24px rgb(11 31 58 / 0.12);
+  --shadow-tooltip: 0 4px 12px rgb(11 31 58 / 0.16);
+  --shadow-modal: 0 16px 48px rgb(11 31 58 / 0.2);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --container-thread: 760px;
+  --radius-bubble: 20px;
+
+  --animate-shimmer: shimmer 2s linear infinite;
+  --animate-caret: caret 1s steps(1) infinite;
+  --animate-dot: dot 1.2s ease-in-out infinite;
+  --animate-rise: rise 240ms var(--ease-standard) both;
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+      transform: translateY(0);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-2px);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+@utility text-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-muted) 0%,
+    var(--color-muted) 40%,
+    var(--color-ink) 50%,
+    var(--color-muted) 60%,
+    var(--color-muted) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+}
+
+@layer base {
+  body {
+    @apply bg-surface font-sans text-ink antialiased;
+  }
+
+  a {
+    @apply text-teal-deep hover:text-ink;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-teal-deep);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

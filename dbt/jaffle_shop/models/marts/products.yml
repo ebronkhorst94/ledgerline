@@ -1,0 +1,36 @@
+models:
+  - name: products
+    description: |
+      Product dimension table. The grain of the table is one row per product.
+    semantic_model:
+      enabled: true
+    columns:
+      - name: product_id
+        description: Product SKU, the unique key of the products table.
+        entity:
+          type: primary
+          name: product
+      - name: product_name
+        description: Menu name of the product.
+        dimension:
+          type: categorical
+      - name: product_type
+        description: "Product category: 'jaffle' (food) or 'beverage' (drink)."
+        dimension:
+          type: categorical
+      - name: product_description
+        description: Short menu description of the product.
+        dimension:
+          type: categorical
+      - name: is_food_item
+        description: True when the product is a jaffle (food).
+        dimension:
+          type: categorical
+      - name: is_drink_item
+        description: True when the product is a beverage (drink).
+        dimension:
+          type: categorical
+      - name: product_price
+        description: Menu price of one unit of the product in USD, excluding tax.
+        dimension:
+          type: categorical

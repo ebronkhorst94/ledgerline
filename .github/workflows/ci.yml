@@ -1,0 +1,88 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  FLYWAY_IMAGE: flyway/flyway:13.13.0
+  FLYWAY_URL: jdbc:postgresql://localhost:5432/ledgerline
+  FLYWAY_USER: postgres
+  FLYWAY_PASSWORD: postgres
+  FLYWAY_PLACEHOLDERS_EMBED_DIM: "384"
+  FLYWAY_PLACEHOLDERS_AGENT_RO_PASSWORD: ci
+  FLYWAY_PLACEHOLDERS_RAG_RW_PASSWORD: ci
+  FLYWAY_PLACEHOLDERS_APP_RW_PASSWORD: ci
+  FLYWAY_PLACEHOLDERS_DBT_RW_PASSWORD: ci
+
+jobs:
+  migrations:
+    name: flyway validate
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:1.0.0-pg16
+        env:
+          POSTGRES_DB: ledgerline
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply migrations from main
+        run: |
+          mkdir -p /tmp/base
+          git archive origin/main db/migrations | tar -x -C /tmp/base || true
+          mkdir -p /tmp/base/db/migrations
+          docker run --rm --network host --env-file <(env | grep '^FLYWAY_') \
+            -v "$PWD/db/flyway.conf:/flyway/conf/flyway.conf:ro" \
+            -v /tmp/base/db/migrations:/flyway/sql:ro \
+            "$FLYWAY_IMAGE" -configFiles=/flyway/conf/flyway.conf migrate
+
+      - name: Validate applied migrations are unchanged
+        run: |
+          docker run --rm --network host --env-file <(env | grep '^FLYWAY_') \
+            -v "$PWD/db/flyway.conf:/flyway/conf/flyway.conf:ro" \
+            -v "$PWD/db/migrations:/flyway/sql:ro" \
+            "$FLYWAY_IMAGE" -configFiles=/flyway/conf/flyway.conf \
+            '-ignoreMigrationPatterns=*:pending' validate
+
+      - name: Apply new migrations
+        run: |
+          docker run --rm --network host --env-file <(env | grep '^FLYWAY_') \
+            -v "$PWD/db/flyway.conf:/flyway/conf/flyway.conf:ro" \
+            -v "$PWD/db/migrations:/flyway/sql:ro" \
+            "$FLYWAY_IMAGE" -configFiles=/flyway/conf/flyway.conf migrate
+
+  stack:
+    name: lint + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - name: Read embedding model
+        id: embed
+        run: echo "model=$(grep '^EMBED_MODEL=' .env.example | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: .cache/fastembed
+          key: fastembed-${{ steps.embed.outputs.model }}
+      - run: make up
+      - run: make wait-corpus
+      - run: make lint
+      - run: make test
+      - run: make schema-check
+      - run: make frontend-lint
+      - if: failure()
+        run: docker compose logs

@@ -1,0 +1,22 @@
+models:
+  - name: stg_supplies
+    description: >
+      List of our supply expenses data with basic cleaning and transformation applied.
+
+      One row per supply cost, not per supply. As supply costs fluctuate they receive a new row with a new UUID. Thus there can be multiple rows per supply_id.
+    columns:
+      - name: supply_uuid
+        description: The unique key of our supplies per cost.
+        data_tests:
+          - not_null
+          - unique
+      - name: supply_id
+        description: 'Supply identifier, e.g. SUP-001. Not unique: one supply is used by several products.'
+      - name: product_id
+        description: SKU of the product this supply is used for. Foreign key to products.product_id.
+      - name: supply_name
+        description: Name of the supply item, such as cutlery or bread.
+      - name: supply_cost
+        description: Cost of the supply in USD for one unit of the product.
+      - name: is_perishable_supply
+        description: True when the supply is perishable.

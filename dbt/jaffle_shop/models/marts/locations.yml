@@ -1,0 +1,31 @@
+models:
+  - name: locations
+    description: |
+      Location dimension table. The grain of the table is one row per location.
+    semantic_model:
+      enabled: true
+    agg_time_dimension: opened_date
+    columns:
+      - name: location_id
+        description: Unique identifier for a store location (UUID).
+        entity:
+          type: primary
+          name: location
+      - name: location_name
+        description: City name of the store location.
+        dimension:
+          type: categorical
+      - name: opened_date
+        description: Date the location opened, truncated to midnight (stored as a timestamp).
+        granularity: day
+        dimension:
+          type: time
+      - name: tax_rate
+        description: Sales tax rate applied to orders at this location, as a fraction (0.06 = 6%).
+    metrics:
+      - name: average_tax_rate
+        description: Average tax rate.
+        label: Average Tax Rate
+        type: simple
+        agg: average
+        expr: tax_rate

@@ -1,0 +1,52 @@
+{
+  "nodes": {
+    "model.shop.orders": {
+      "columns": {
+        "legacy_flag": {
+          "type": "boolean",
+          "index": 4,
+          "name": "legacy_flag",
+          "comment": null
+        },
+        "customer_id": {
+          "type": "text",
+          "index": 3,
+          "name": "customer_id",
+          "comment": null
+        },
+        "order_id": {
+          "type": "text",
+          "index": 1,
+          "name": "order_id",
+          "comment": null
+        },
+        "status": {
+          "type": "text",
+          "index": 2,
+          "name": "status",
+          "comment": null
+        }
+      }
+    },
+    "model.shop.stg_orders": {
+      "columns": {
+        "order_id": {
+          "type": "text",
+          "index": 1,
+          "name": "order_id",
+          "comment": null
+        }
+      }
+    },
+    "model.shop.customers": {
+      "columns": {
+        "customer_id": {
+          "type": "text",
+          "index": 1,
+          "name": "customer_id",
+          "comment": null
+        }
+      }
+    }
+  }
+}

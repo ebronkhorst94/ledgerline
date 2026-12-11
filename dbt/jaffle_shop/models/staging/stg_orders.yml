@@ -1,0 +1,31 @@
+models:
+  - name: stg_orders
+    description: Order data with basic cleaning and transformation applied, one row per order.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "order_total - tax_paid = subtotal"
+    columns:
+      - name: order_id
+        description: The unique key for each order.
+        data_tests:
+          - not_null
+          - unique
+      - name: location_id
+        description: Store location where the order was placed.
+      - name: customer_id
+        description: Identifier of the customer who placed the order. Foreign key to customers.customer_id.
+      - name: subtotal_cents
+        description: Pre-tax order total in US cents, as recorded in the source.
+      - name: tax_paid_cents
+        description: Tax paid in US cents, as recorded in the source.
+      - name: order_total_cents
+        description: Order total including tax in US cents, as recorded in the source.
+      - name: subtotal
+        description: Order total in USD before tax.
+      - name: tax_paid
+        description: Tax paid on the order in USD.
+      - name: order_total
+        description: Order total in USD including tax.
+      - name: ordered_at
+        description: Date the order was placed, truncated to midnight (stored as a timestamp).

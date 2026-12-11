@@ -1,0 +1,252 @@
+name: ledgerline
+
+x-db-env: &db-env
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB}
+
+x-embed-env: &embed-env
+  EMBED_PROVIDER: ${EMBED_PROVIDER:-fastembed}
+  EMBED_MODEL: ${EMBED_MODEL:-BAAI/bge-small-en-v1.5}
+  EMBED_DIM: ${EMBED_DIM:-384}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  EMBED_TIMEOUT_S:
+
+x-agent-limits-env: &agent-limits-env
+  # no value: passed through only when set in the shell or .env; defaults live in config.py
+  LLM_MIN_CALL_SECONDS:
+  LLM_BACKOFF_BASE_S:
+  LLM_BACKOFF_MAX_S:
+  LLM_RETRY_AFTER_MAX_S:
+  HISTORY_MAX_TURNS:
+  HISTORY_MAX_ROWS:
+  SQL_STATEMENT_TIMEOUT_MS:
+  SQL_MAX_ROWS:
+  SEARCH_DOCS_DEFAULT_K:
+  SEARCH_DOCS_MAX_K:
+  RETRIEVAL_CANDIDATES:
+  JUDGE_HIGH_THRESHOLD:
+  JUDGE_MEDIUM_THRESHOLD:
+  JUDGE_MAX_ROWS:
+  JUDGE_MAX_EARLIER:
+  JUDGE_MAX_SUPPORTING:
+  JUDGE_MAX_SUPPORTING_ROWS:
+  DB_POOL_TIMEOUT_S:
+
+services:
+  postgres:
+    networks: [ledgerline]
+    image: pgvector/pgvector:1.0.0-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  flyway:
+    networks: [ledgerline]
+    image: flyway/flyway:13.13.0
+    command: ["-configFiles=/flyway/conf/flyway.conf", "migrate"]
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      FLYWAY_USER: ${POSTGRES_USER}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      FLYWAY_PLACEHOLDERS_EMBED_DIM: ${EMBED_DIM:-384}
+      FLYWAY_PLACEHOLDERS_AGENT_RO_PASSWORD: ${AGENT_RO_PASSWORD}
+      FLYWAY_PLACEHOLDERS_RAG_RW_PASSWORD: ${RAG_RW_PASSWORD}
+      FLYWAY_PLACEHOLDERS_APP_RW_PASSWORD: ${APP_RW_PASSWORD}
+      FLYWAY_PLACEHOLDERS_DBT_RW_PASSWORD: ${DBT_RW_PASSWORD}
+    volumes:
+      - ./db/flyway.conf:/flyway/conf/flyway.conf:ro
+      - ./db/migrations:/flyway/sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  lgtm:
+    networks: [ledgerline]
+    image: grafana/otel-lgtm:0.42.0
+    environment:
+      # Zero sample at each series' start time, so increase() counts short-lived CLI runs in full.
+      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion,promql-extended-range-selectors
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./observability/grafana/provisioning/datasources/grafana-datasources.yaml:/otel-lgtm/grafana/conf/provisioning/datasources/grafana-datasources.yaml:ro
+      - ./observability/grafana/provisioning/dashboards/ledgerline.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/ledgerline.yaml:ro
+      - ./observability/grafana/provisioning/dashboards/grafana-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/grafana-dashboards.yaml:ro
+      - ./observability/grafana/dashboards:/otel-lgtm/ledgerline-dashboards:ro
+
+  api:
+    container_name: api.ledgerline.local
+    hostname: api.ledgerline.local
+    build:
+      context: .
+      target: api
+    networks:
+      ledgerline:
+        aliases:
+          - api.ledgerline.local
+    environment:
+      <<: [*db-env, *embed-env, *agent-limits-env]
+      APP_RW_PASSWORD: ${APP_RW_PASSWORD}
+      AGENT_RO_PASSWORD: ${AGENT_RO_PASSWORD}
+      RAG_RW_PASSWORD: ${RAG_RW_PASSWORD}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
+      LLM_EFFORT: ${LLM_EFFORT:-medium}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-16000}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LLM_REFUSAL_FALLBACK: ${LLM_REFUSAL_FALLBACK:-true}
+      LLM_THINKING_DISPLAY: ${LLM_THINKING_DISPLAY:-summarized}
+      AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-8}
+      AGENT_MAX_TOKENS: ${AGENT_MAX_TOKENS:-40000}
+      AGENT_MAX_SECONDS: ${AGENT_MAX_SECONDS:-120}
+      PROMPT_VERSION: ${PROMPT_VERSION:-system.v3}
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      TYPESAFE_BASE_URL: ${TYPESAFE_BASE_URL:-https://api.typesafe.ai}
+      TYPESAFE_DEFAULT_MODEL: ${TYPESAFE_DEFAULT_MODEL:-jev-latest}
+      JEV_TIMEOUT_MS: ${JEV_TIMEOUT_MS:-1000}
+      JEV_MAX_RETRIES: ${JEV_MAX_RETRIES:-1}
+      INJECTION_GUARD: ${INJECTION_GUARD:-jev}
+      INJECTION_GUARD_THRESHOLD: ${INJECTION_GUARD_THRESHOLD:-0.5}
+      ANSWER_JUDGE: ${ANSWER_JUDGE:-jev}
+      DBT_TARGET_DIR: /data/dbt-target
+      EMBED_CACHE_DIR: /cache/fastembed
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      OTEL_METRICS_ENABLED: ${OTEL_METRICS_ENABLED:-true}
+      OTEL_TRACES_ENABLED: ${OTEL_TRACES_ENABLED:-true}
+    volumes:
+      - ./dbt/jaffle_shop/target:/data/dbt-target:ro
+      - ./.cache/fastembed:/cache/fastembed
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+      lgtm:
+        condition: service_started
+
+  web:
+    networks: [ledgerline]
+    build:
+      context: ./frontend
+      args:
+        API_URL: http://api.ledgerline.local:8080
+        NEXT_PUBLIC_GRAFANA_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3000}
+        AGENT_MAX_SECONDS: ${AGENT_MAX_SECONDS:-120}
+    ports:
+      - "${WEB_HOST_PORT:-3100}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      api:
+        condition: service_healthy
+
+  dbt:
+    networks: [ledgerline]
+    build:
+      context: .
+      target: dev
+    command: ["sh", "/app/dbt/bootstrap.sh"]
+    working_dir: /app/dbt/jaffle_shop
+    environment:
+      <<: *db-env
+      DBT_RW_PASSWORD: ${DBT_RW_PASSWORD}
+      DBT_PROFILES_DIR: /app/dbt/jaffle_shop
+    volumes:
+      - ./dbt:/app/dbt
+    depends_on:
+      flyway:
+        condition: service_completed_successfully
+    restart: "no"
+
+  ingest:
+    networks: [ledgerline]
+    build:
+      context: .
+      target: ingest
+    environment:
+      <<: [*db-env, *embed-env]
+      RAG_RW_PASSWORD: ${RAG_RW_PASSWORD}
+      DBT_TARGET_DIR: /data/dbt-target
+      DEFINITIONS_DIR: /data/definitions
+      EMBED_CACHE_DIR: /cache/fastembed
+    volumes:
+      - ./dbt/jaffle_shop/target:/data/dbt-target:ro
+      - ./docs/definitions:/data/definitions:ro
+      - ./.cache/fastembed:/cache/fastembed
+    depends_on:
+      dbt:
+        condition: service_completed_successfully
+    restart: "no"
+
+  dev:
+    networks: [ledgerline]
+    profiles: ["tools"]
+    build:
+      context: .
+      target: dev
+    environment:
+      <<: [*db-env, *embed-env, *agent-limits-env]
+      DBT_RW_PASSWORD: ${DBT_RW_PASSWORD}
+      AGENT_RO_PASSWORD: ${AGENT_RO_PASSWORD}
+      RAG_RW_PASSWORD: ${RAG_RW_PASSWORD}
+      APP_RW_PASSWORD: ${APP_RW_PASSWORD}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
+      LLM_EFFORT: ${LLM_EFFORT:-medium}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-16000}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LLM_REFUSAL_FALLBACK: ${LLM_REFUSAL_FALLBACK:-true}
+      LLM_THINKING_DISPLAY: ${LLM_THINKING_DISPLAY:-summarized}
+      AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-8}
+      AGENT_MAX_TOKENS: ${AGENT_MAX_TOKENS:-40000}
+      AGENT_MAX_SECONDS: ${AGENT_MAX_SECONDS:-120}
+      PROMPT_VERSION: ${PROMPT_VERSION:-system.v3}
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
+      TYPESAFE_BASE_URL: ${TYPESAFE_BASE_URL:-https://api.typesafe.ai}
+      TYPESAFE_DEFAULT_MODEL: ${TYPESAFE_DEFAULT_MODEL:-jev-latest}
+      JEV_TIMEOUT_MS: ${JEV_TIMEOUT_MS:-1000}
+      JEV_MAX_RETRIES: ${JEV_MAX_RETRIES:-1}
+      INJECTION_GUARD: ${INJECTION_GUARD:-jev}
+      INJECTION_GUARD_THRESHOLD: ${INJECTION_GUARD_THRESHOLD:-0.5}
+      ANSWER_JUDGE: ${ANSWER_JUDGE:-jev}
+      EMBED_CACHE_DIR: /app/.cache/fastembed
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      OTEL_METRICS_ENABLED: ${OTEL_METRICS_ENABLED:-true}
+      OTEL_TRACES_ENABLED: ${OTEL_TRACES_ENABLED:-true}
+      DBT_PROFILES_DIR: /app/dbt/jaffle_shop
+    volumes:
+      - ./:/app
+      - /app/.venv
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+networks:
+  ledgerline:
+    name: ledgerline
+    driver: bridge
+
+volumes:
+  pgdata:

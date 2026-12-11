@@ -1,0 +1,178 @@
+{
+  "metadata": {
+    "dbt_schema_version": "https://schemas.getdbt.com/dbt/manifest/v12.json",
+    "project_name": "shop"
+  },
+  "nodes": {
+    "model.shop.stg_orders": {
+      "unique_id": "model.shop.stg_orders",
+      "name": "stg_orders",
+      "resource_type": "model",
+      "description": "stg_orders model",
+      "config": {
+        "materialized": "view"
+      },
+      "depends_on": {
+        "nodes": [
+          "source.shop.raw.raw_orders"
+        ]
+      },
+      "columns": {
+        "order_id": {
+          "name": "order_id",
+          "description": "Staged id"
+        }
+      }
+    },
+    "model.shop.orders": {
+      "unique_id": "model.shop.orders",
+      "name": "orders",
+      "resource_type": "model",
+      "description": "orders model",
+      "config": {
+        "materialized": "table"
+      },
+      "depends_on": {
+        "nodes": [
+          "model.shop.stg_orders"
+        ]
+      },
+      "columns": {
+        "order_id": {
+          "name": "order_id",
+          "description": "Order key"
+        },
+        "status": {
+          "name": "status",
+          "description": "Order status"
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "description": "Customer key"
+        },
+        "discount": {
+          "name": "discount",
+          "description": "Discount applied"
+        }
+      }
+    },
+    "model.shop.customers": {
+      "unique_id": "model.shop.customers",
+      "name": "customers",
+      "resource_type": "model",
+      "description": "customers model",
+      "config": {
+        "materialized": "table"
+      },
+      "depends_on": {
+        "nodes": [
+          "model.shop.orders"
+        ]
+      },
+      "columns": {
+        "customer_id": {
+          "name": "customer_id",
+          "description": "Customer key"
+        }
+      }
+    },
+    "test.shop.unique_orders_order_id": {
+      "unique_id": "test.shop.unique_orders_order_id",
+      "name": "unique_orders_order_id",
+      "resource_type": "test",
+      "attached_node": "model.shop.orders",
+      "column_name": "order_id",
+      "test_metadata": {
+        "name": "unique",
+        "kwargs": {
+          "column_name": "order_id"
+        },
+        "namespace": null
+      }
+    },
+    "test.shop.not_null_orders_order_id": {
+      "unique_id": "test.shop.not_null_orders_order_id",
+      "name": "not_null_orders_order_id",
+      "resource_type": "test",
+      "attached_node": "model.shop.orders",
+      "column_name": "order_id",
+      "test_metadata": {
+        "name": "not_null",
+        "kwargs": {
+          "column_name": "order_id"
+        },
+        "namespace": null
+      }
+    },
+    "test.shop.accepted_values_orders_status": {
+      "unique_id": "test.shop.accepted_values_orders_status",
+      "name": "accepted_values_orders_status",
+      "resource_type": "test",
+      "attached_node": "model.shop.orders",
+      "column_name": "status",
+      "test_metadata": {
+        "name": "accepted_values",
+        "kwargs": {
+          "values": [
+            "placed",
+            "completed"
+          ]
+        },
+        "namespace": null
+      }
+    },
+    "test.shop.rel_orders_customer_id": {
+      "unique_id": "test.shop.rel_orders_customer_id",
+      "name": "rel_orders_customer_id",
+      "resource_type": "test",
+      "attached_node": "model.shop.orders",
+      "column_name": "customer_id",
+      "test_metadata": {
+        "name": "relationships",
+        "kwargs": {
+          "to": "ref('customers')",
+          "field": "customer_id"
+        },
+        "namespace": null
+      }
+    },
+    "test.shop.expr_orders": {
+      "unique_id": "test.shop.expr_orders",
+      "name": "expr_orders",
+      "resource_type": "test",
+      "attached_node": "model.shop.orders",
+      "column_name": null,
+      "test_metadata": {
+        "name": "expression_is_true",
+        "kwargs": {
+          "expression": "amount >= 0"
+        },
+        "namespace": "dbt_utils"
+      }
+    },
+    "test.shop.not_null_seed_x": {
+      "unique_id": "test.shop.not_null_seed_x",
+      "name": "not_null_seed_x",
+      "resource_type": "test",
+      "attached_node": "seed.shop.country_codes",
+      "column_name": "code",
+      "test_metadata": {
+        "name": "not_null",
+        "kwargs": {
+          "column_name": "code"
+        },
+        "namespace": null
+      }
+    }
+  },
+  "child_map": {
+    "model.shop.stg_orders": [
+      "model.shop.orders"
+    ],
+    "model.shop.orders": [
+      "model.shop.customers",
+      "test.shop.unique_orders_order_id"
+    ],
+    "model.shop.customers": []
+  }
+}

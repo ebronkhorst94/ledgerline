@@ -1,0 +1,21 @@
+models:
+  - name: stg_products
+    description: Product (food and drink items that can be ordered) data with basic cleaning and transformation applied, one row per product.
+    columns:
+      - name: product_id
+        description: The unique key for each product.
+        data_tests:
+          - not_null
+          - unique
+      - name: product_name
+        description: Menu name of the product.
+      - name: product_type
+        description: "Product category: 'jaffle' (food) or 'beverage' (drink)."
+      - name: product_description
+        description: Short menu description of the product.
+      - name: product_price
+        description: Menu price of one unit of the product in USD, excluding tax.
+      - name: is_food_item
+        description: True when the product is a jaffle (food).
+      - name: is_drink_item
+        description: True when the product is a beverage (drink).

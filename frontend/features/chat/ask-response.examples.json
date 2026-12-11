@@ -1,0 +1,112 @@
+[
+  {
+    "answer": {
+      "assumptions": [
+        "All customers ever created, no date filter."
+      ],
+      "confidence": "high",
+      "confidence_score": 0.94,
+      "text": "There are 935 customers."
+    },
+    "error": null,
+    "models": [
+      "customers"
+    ],
+    "prompt_version": "system.v2",
+    "question": "How many customers do we have?",
+    "result": {
+      "columns": [
+        {
+          "name": "customers",
+          "type": "number"
+        }
+      ],
+      "display": "single_value",
+      "row_count": 1,
+      "rows": [
+        [
+          935
+        ]
+      ],
+      "truncated": false
+    },
+    "run_id": "00000000-0000-4000-8000-000000000001",
+    "sql": "select count(*) as customers from analytics.customers",
+    "sql_matches": true,
+    "stop_reason": "final_answer",
+    "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "usage": {
+      "cost_usd": 0.0225,
+      "input_tokens": 9812,
+      "model": "claude-opus-5-5",
+      "output_tokens": 1204,
+      "steps": 3
+    }
+  },
+  {
+    "answer": null,
+    "error": null,
+    "models": [
+      "orders"
+    ],
+    "prompt_version": "system.v2",
+    "question": "Revenue by month in 2025",
+    "result": {
+      "columns": [
+        {
+          "name": "month",
+          "type": "timestamp"
+        },
+        {
+          "name": "revenue",
+          "type": "number"
+        }
+      ],
+      "display": "time_series",
+      "row_count": 2,
+      "rows": [
+        [
+          "2025-01-01T00:00:00",
+          10234.5
+        ],
+        [
+          "2025-02-01T00:00:00",
+          11876.25
+        ]
+      ],
+      "truncated": false
+    },
+    "run_id": "00000000-0000-4000-8000-000000000002",
+    "sql": "select date_trunc('month', ordered_at) as month, sum(order_total) as revenue from analytics.orders group by 1 order by 1",
+    "sql_matches": null,
+    "stop_reason": "budget_steps",
+    "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "usage": {
+      "cost_usd": null,
+      "input_tokens": 38110,
+      "model": "claude-opus-5-5",
+      "output_tokens": 4210,
+      "steps": 8
+    }
+  },
+  {
+    "answer": null,
+    "error": "final answer did not match schema",
+    "models": [],
+    "prompt_version": "system.v2",
+    "question": "What is our churn rate?",
+    "result": null,
+    "run_id": "00000000-0000-4000-8000-000000000003",
+    "sql": null,
+    "sql_matches": null,
+    "stop_reason": "error",
+    "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "usage": {
+      "cost_usd": 0.0071,
+      "input_tokens": 4021,
+      "model": "claude-opus-5-5",
+      "output_tokens": 310,
+      "steps": 2
+    }
+  }
+]

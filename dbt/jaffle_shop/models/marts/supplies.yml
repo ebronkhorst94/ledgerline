@@ -1,0 +1,32 @@
+models:
+  - name: supplies
+    description: |
+      Supplies dimension table. The grain of the table is one row per supply and product combination.
+    semantic_model:
+      enabled: true
+    columns:
+      - name: supply_uuid
+        description: Surrogate key for one supply cost row, hashed from supply_id and product_id.
+        entity:
+          type: primary
+          name: supply
+      - name: supply_id
+        description: 'Supply identifier, e.g. SUP-001. Not unique: one supply is used by several products.'
+        dimension:
+          type: categorical
+      - name: product_id
+        description: SKU of the product this supply is used for. Foreign key to products.product_id.
+        dimension:
+          type: categorical
+      - name: supply_name
+        description: Name of the supply item, such as cutlery or bread.
+        dimension:
+          type: categorical
+      - name: supply_cost
+        description: Cost of the supply in USD for one unit of the product.
+        dimension:
+          type: categorical
+      - name: is_perishable_supply
+        description: True when the supply is perishable.
+        dimension:
+          type: categorical

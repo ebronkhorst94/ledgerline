@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: ledgerline
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /otel-lgtm/ledgerline-dashboards
+      foldersFromFilesStructure: false
