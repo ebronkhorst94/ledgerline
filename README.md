@@ -6,9 +6,20 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ebronkhorst94/ledgerline/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ebronkhorst94/ledgerline/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-0B1F3A"></a>
   <a href="https://github.com/ebronkhorst94/ledgerline/releases/tag/v0.1.0"><img alt="Version 0.1.0" src="https://img.shields.io/badge/version-v0.1.0-14B8A6"></a>
-  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-14B8A6"></a>
+</p>
+
+<p align="center">
+  <img alt="Claude Opus 5.5" src="https://img.shields.io/badge/Claude_Opus_5.5-D97757?logo=claude&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white">
+  <img alt="PostgreSQL + pgvector" src="https://img.shields.io/badge/PostgreSQL_%2B_pgvector-4169E1?logo=postgresql&logoColor=white">
+  <img alt="OpenTelemetry" src="https://img.shields.io/badge/OpenTelemetry-000000?logo=opentelemetry&logoColor=white">
+  <img alt="Grafana Tempo and Prometheus" src="https://img.shields.io/badge/Grafana_Tempo_%C2%B7_Prometheus-F46800?logo=grafana&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
 </p>
 
 <p align="center">
