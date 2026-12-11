@@ -2,12 +2,12 @@ import json
 from collections.abc import Iterator
 
 import pytest
-from opentelemetry import trace
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
+from ledgerline.agent import spans
 from ledgerline.agent.loop import Agent
 from ledgerline.guardrails.injection import InjectionVerdict
 from ledgerline.guardrails.judge import AnswerVerdict
@@ -20,11 +20,12 @@ from tests.unit.test_agent_loop import BoomTool, Clock, CountingTool, FakeRunSql
 _exporter = InMemorySpanExporter()
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _provider() -> None:
+@pytest.fixture(autouse=True)
+def _tracer(monkeypatch: pytest.MonkeyPatch) -> None:
+    # global provider is set-once; app lifespan tests may have claimed it already
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(_exporter))
-    trace.set_tracer_provider(provider)
+    monkeypatch.setattr(spans, "tracer", provider.get_tracer("ledgerline.agent"))
 
 
 @pytest.fixture
